@@ -28,7 +28,7 @@ export default async function TripPage({
   const [tripRes, outfitsRes] = await Promise.all([
     supabase
       .from("trips")
-      .select("id, city, days, start_date, note, weather, temp_low, temp_high, rain, tips")
+      .select("id, city, days, start_date, note, weather, temp_low, temp_high, rain, tips, must_ids")
       .eq("id", id)
       .is("deleted_at", null)
       .maybeSingle(),
@@ -54,8 +54,9 @@ export default async function TripPage({
     subtype: string | null;
     color: string | null;
   };
+  const mustIds = (trip.must_ids as string[] | null) ?? [];
   const itemIds = Array.from(
-    new Set(outfits.flatMap((o) => (o.item_ids as string[] | null) ?? []))
+    new Set([...outfits.flatMap((o) => (o.item_ids as string[] | null) ?? []), ...mustIds])
   );
   const itemById = new Map<string, ItemInfo>();
   if (itemIds.length > 0) {
@@ -85,9 +86,15 @@ export default async function TripPage({
       if (itemById.has(iid)) usage.set(iid, (usage.get(iid) ?? 0) + 1);
     }
   }
+  const mustSet = new Set(mustIds);
   const packing = Array.from(usage.keys())
     .map((iid) => itemById.get(iid)!)
-    .sort(byCategory);
+    // must-pack pieces first, then by category
+    .sort((a, b) => Number(mustSet.has(b.id)) - Number(mustSet.has(a.id)) || byCategory(a, b));
+  // must-pack pieces that no outfit uses (the AI missed them, or they were removed)
+  const unusedMust = mustIds
+    .map((iid) => itemById.get(iid))
+    .filter((x): x is ItemInfo => Boolean(x) && !usage.has(x!.id));
 
   // Outfits grouped by day
   const days = trip.days as number;
@@ -179,8 +186,14 @@ export default async function TripPage({
             <ul className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-6">
               {packing.map((i) => {
                 const n = usage.get(i.id) ?? 0;
+                const must = mustSet.has(i.id);
                 return (
-                  <li key={i.id} className="text-center">
+                  <li key={i.id} className="relative text-center">
+                    {must && (
+                      <span className="absolute left-1.5 top-1.5 z-[1] rounded-full bg-clay px-2 py-0.5 text-[10px] font-medium text-white">
+                        Must
+                      </span>
+                    )}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={imageUrl(shownPath(i))}
@@ -197,6 +210,13 @@ export default async function TripPage({
                 );
               })}
             </ul>
+          )}
+          {unusedMust.length > 0 && (
+            <p className="mt-4 rounded-2xl bg-blush/50 px-4 py-3 text-sm text-ink/75">
+              Not used in any outfit yet:{" "}
+              <span className="capitalize">{unusedMust.map(labelOf).join(", ")}</span>. Plan the
+              trip again, or check that piece&apos;s tags in Closet.
+            </p>
           )}
           {tips.length > 0 && (
             <ul className="mt-5 space-y-1.5 rounded-2xl bg-sage-soft/50 p-4 text-sm text-ink/75">

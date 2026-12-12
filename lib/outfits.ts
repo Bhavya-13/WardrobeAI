@@ -296,6 +296,7 @@ For each outfit return: a short catchy name (max 4 words), the item ids, and one
 export type TripOutfitDraft = OutfitDraft & { day: number; activity: string };
 
 export type TripPlan = {
+  missingMust: string[]; // must-pack pieces the AI did not use
   weather: string;
   lowC: number | null;
   highC: number | null;
@@ -355,12 +356,20 @@ export async function generateTrip(args: {
   startDate: string | null;
   count: number;
   note: string;
+  mustIds: string[];
   glassesMode: GlassesMode;
   history: StylistHistory;
 }): Promise<TripPlan> {
-  const { items, city, days, startDate, count, note, glassesMode, history } = args;
+  const { items, city, days, startDate, count, note, mustIds, glassesMode, history } = args;
   const cat = buildCatalog(items);
   const month = monthOf(startDate);
+
+  const mustShort = mustIds
+    .map((id) => cat.idToShort.get(id))
+    .filter((x): x is string => Boolean(x));
+  const mustRule = mustShort.length
+    ? `- MUST-PACK: the user is definitely bringing ${mustShort.join(", ")}. EVERY one of these MUST appear in at least one outfit (use the more versatile ones in several). Build the rest of the trip around them, choosing other pieces that go well with them, so the whole bag mixes and matches.\n`
+    : "";
 
   const spread =
     count >= days
@@ -379,7 +388,7 @@ ${cat.lines.join("\n")}
 
 Rules:
 ${OUTFIT_RULES}
-${glassesRule(glassesMode, rxShortIds(items, cat))}- Dress for the weather you estimated: layers for cold days, mornings or evenings; light, breathable pieces for heat; closed shoes if rain is likely.
+${mustRule}${glassesRule(glassesMode, rxShortIds(items, cat))}- Dress for the weather you estimated: layers for cold days, mornings or evenings; light, breathable pieces for heat; closed shoes if rain is likely.
 - Pack light: reuse bottoms, footwear and outerwear across days; use at most 2 or 3 pairs of footwear for the whole trip; a top may appear at most twice unless the catalog has too few tops.
 - Every outfit must be a different combination. Match each outfit to that day's likely activity (travel day, sightseeing, beach, dinner, event...).
 ${historyRules(history, cat)}
@@ -412,7 +421,11 @@ Step 3 - Tips: 3 to 5 short packing tips for this trip (max 15 words each).`;
     ? raw.tips.map((t) => String(t).trim().slice(0, 140)).filter(Boolean).slice(0, 5)
     : [];
 
+  const used = new Set(outfits.flatMap((o) => o.itemIds));
+  const missingMust = mustIds.filter((id) => cat.idToShort.has(id) && !used.has(id));
+
   return {
+    missingMust,
     weather: String(climate.summary ?? "").trim().slice(0, 140),
     lowC: temp(climate.low_c),
     highC: temp(climate.high_c),

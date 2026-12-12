@@ -10,6 +10,7 @@ import {
 } from "@/lib/wardrobe";
 import { todayIso } from "@/lib/dates";
 import HangerLoader from "../components/HangerLoader";
+import MustPackPicker, { type PickItem } from "./MustPackPicker";
 
 const HINTS = [
   "Checking the usual weather there...",
@@ -64,7 +65,13 @@ function Stepper({
   );
 }
 
-export default function TripPlanner({ initialGlasses }: { initialGlasses: GlassesMode }) {
+export default function TripPlanner({
+  initialGlasses,
+  items,
+}: {
+  initialGlasses: GlassesMode;
+  items: PickItem[];
+}) {
   const router = useRouter();
   const [city, setCity] = useState("");
   const [start, setStart] = useState("");
@@ -73,6 +80,7 @@ export default function TripPlanner({ initialGlasses }: { initialGlasses: Glasse
   const [outfits, setOutfits] = useState(3);
   const [outfitsTouched, setOutfitsTouched] = useState(false);
   const [note, setNote] = useState("");
+  const [mustIds, setMustIds] = useState<string[]>([]);
   const [glasses, setGlasses] = useState<GlassesMode>(initialGlasses);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,6 +130,7 @@ export default function TripPlanner({ initialGlasses }: { initialGlasses: Glasse
           startDate: start || null,
           note,
           glasses,
+          mustIds,
         }),
       });
       const body = await res.json().catch(() => ({}));
@@ -209,6 +218,13 @@ export default function TripPlanner({ initialGlasses }: { initialGlasses: Glasse
           className="input mt-1"
         />
       </label>
+
+      <MustPackPicker
+        items={items}
+        value={mustIds}
+        onChange={setMustIds}
+        disabled={loading}
+      />
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <label className="flex flex-wrap items-center gap-2 text-sm text-ink/70">

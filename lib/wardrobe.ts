@@ -103,3 +103,6 @@ export const PURGE_MINUTES = 2;
 
 export const MAX_TRIP_DAYS = 14;
 export const MAX_TRIP_OUTFITS = 20;
+
+// Most pieces you can mark as "must pack" for one trip.
+export const MAX_MUST_PACK = 8;

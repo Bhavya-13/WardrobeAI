@@ -6,9 +6,10 @@ import { loadStylistContext } from "@/lib/stylist";
 
 export const maxDuration = 60;
 
-import { MAX_TRIP_DAYS, MAX_TRIP_OUTFITS } from "@/lib/wardrobe";
+import { MAX_TRIP_DAYS, MAX_TRIP_OUTFITS, MAX_MUST_PACK } from "@/lib/wardrobe";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f-]{36}$/i;
 
 const clampInt = (v: unknown, min: number, max: number, fallback: number) => {
   const n = Math.round(Number(v));
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
     startDate?: string;
     note?: string;
     glasses?: string;
+    mustIds?: unknown;
   } = {};
   try {
     body = await request.json();
@@ -51,6 +53,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: ctx.error }, { status: ctx.status });
   }
 
+  // Must-pack pieces: only your own, tagged items (anything else is ignored)
+  const known = new Set(ctx.items.map((i) => i.id));
+  const mustIds = Array.from(
+    new Set(
+      (Array.isArray(body.mustIds) ? body.mustIds : [])
+        .map((x) => String(x))
+        .filter((x) => UUID.test(x) && known.has(x))
+    )
+  ).slice(0, MAX_MUST_PACK);
+
   try {
     // One AI request plans the whole trip.
     const plan = await generateTrip({
@@ -60,6 +72,7 @@ export async function POST(request: Request) {
       startDate,
       count,
       note,
+      mustIds,
       glassesMode: ctx.glassesMode,
       history: ctx.history,
     });
@@ -85,6 +98,7 @@ export async function POST(request: Request) {
         temp_high: plan.highC,
         rain: plan.rain,
         tips: plan.tips,
+        must_ids: mustIds,
       })
       .select("id")
       .single();
@@ -116,6 +130,7 @@ export async function POST(request: Request) {
       ok: true,
       id: trip.id,
       created: plan.outfits.length,
+      missingMust: plan.missingMust.length,
       warning: ctx.warning,
     });
   } catch (e) {
