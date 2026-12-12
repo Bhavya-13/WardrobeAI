@@ -2,7 +2,7 @@ import Link from "next/link";
 import { signOut } from "@/lib/actions";
 import Logo from "./Logo";
 
-type Tab = "closet" | "outfits" | "worn";
+type Tab = "closet" | "outfits" | "trips" | "worn";
 
 const svg = {
   width: 22,
@@ -15,24 +15,27 @@ const svg = {
   strokeLinejoin: "round" as const,
 };
 
-function ClosetIcon() {
-  return (
-    <svg {...svg} aria-hidden="true">
-      <path d="M8.5 3 3 6l1.8 4 2.2-1v11h10V9l2.2 1L21 6l-5.5-3a3.6 3.6 0 0 1-7 0z" />
-    </svg>
-  );
-}
-
-function OutfitsIcon() {
-  return (
-    <svg {...svg} aria-hidden="true">
-      <path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z" />
-      <path d="M18.5 15l.8 2 2 .7-2 .7-.8 2-.8-2-2-.7 2-.7z" />
-    </svg>
-  );
-}
-
-function WornIcon() {
+function TabIcon({ tab }: { tab: Tab }) {
+  if (tab === "closet")
+    return (
+      <svg {...svg} aria-hidden="true">
+        <path d="M8.5 3 3 6l1.8 4 2.2-1v11h10V9l2.2 1L21 6l-5.5-3a3.6 3.6 0 0 1-7 0z" />
+      </svg>
+    );
+  if (tab === "outfits")
+    return (
+      <svg {...svg} aria-hidden="true">
+        <path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z" />
+        <path d="M18.5 15l.8 2 2 .7-2 .7-.8 2-.8-2-2-.7 2-.7z" />
+      </svg>
+    );
+  if (tab === "trips")
+    return (
+      <svg {...svg} aria-hidden="true">
+        <rect x="4" y="7" width="16" height="13" rx="2.5" />
+        <path d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M9 11v5M15 11v5" />
+      </svg>
+    );
   return (
     <svg {...svg} aria-hidden="true">
       <rect x="4" y="5" width="16" height="15" rx="3" />
@@ -44,14 +47,9 @@ function WornIcon() {
 const TABS: { key: Tab; label: string; href: string }[] = [
   { key: "closet", label: "Closet", href: "/closet" },
   { key: "outfits", label: "Outfits", href: "/outfits" },
+  { key: "trips", label: "Trips", href: "/trips" },
   { key: "worn", label: "Worn", href: "/worn" },
 ];
-
-function TabIcon({ tab }: { tab: Tab }) {
-  if (tab === "closet") return <ClosetIcon />;
-  if (tab === "outfits") return <OutfitsIcon />;
-  return <WornIcon />;
-}
 
 export default function AppHeader({
   name,
@@ -93,9 +91,7 @@ export default function AppHeader({
           </nav>
 
           <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-ink/60 sm:inline">
-              Hi, {first}
-            </span>
+            <span className="hidden text-sm text-ink/60 sm:inline">Hi, {first}</span>
             <span
               className="grid h-9 w-9 place-items-center rounded-full bg-sage-soft text-sm font-medium"
               aria-hidden="true"

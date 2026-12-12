@@ -98,3 +98,8 @@ export const UNDO_MS = 6000;
 
 // Soft-deleted items are erased for good this many minutes later.
 export const PURGE_MINUTES = 2;
+
+// ---------- Trip planner ----------
+
+export const MAX_TRIP_DAYS = 14;
+export const MAX_TRIP_OUTFITS = 20;

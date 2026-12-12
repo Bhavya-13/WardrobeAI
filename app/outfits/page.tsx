@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/user";
 import { imageUrl } from "@/lib/imgUrl";
@@ -28,6 +29,7 @@ export default async function OutfitsPage() {
       .select("id, occasion, name, reason, item_ids, liked, worn_count")
       .eq("hidden", false)
       .is("deleted_at", null)
+      .is("trip_id", null) // trip outfits live on their trip's page
       .order("created_at", { ascending: false })
       .limit(24),
   ]);
@@ -128,15 +130,26 @@ export default async function OutfitsPage() {
 
       <main className="fade-up mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
         <div className="mb-6">
-          <h1 className="font-display text-3xl tracking-tight sm:text-4xl">
-            Outfits
-          </h1>
+          <h1 className="font-display text-3xl tracking-tight sm:text-4xl">Outfits</h1>
           <p className="mt-1 text-sm text-ink/60">
             Fresh looks from the clothes you already own.
           </p>
         </div>
 
         <OutfitGenerator initialGlasses={glassesMode} />
+
+        <Link
+          href="/trips"
+          className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-sage-soft/60 px-4 py-3 text-sm transition hover:bg-sage-soft"
+        >
+          <span>
+            <span className="font-medium">Going on a trip?</span>{" "}
+            <span className="text-ink/70">
+              Plan outfits for every day and get a packing list.
+            </span>
+          </span>
+          <span aria-hidden="true">&rarr;</span>
+        </Link>
 
         {hints.length > 0 && (
           <ul className="mt-4 space-y-1.5 rounded-2xl bg-blush/50 p-4 text-sm text-ink/75">
