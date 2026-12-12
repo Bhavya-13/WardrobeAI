@@ -4,7 +4,9 @@ import { GeminiError } from "@/lib/gemini";
 import { generateTrip } from "@/lib/outfits";
 import { loadStylistContext } from "@/lib/stylist";
 
-export const maxDuration = 60;
+// A whole trip is one long AI answer (and may try two models), so give it the
+// Hobby plan's full 5 minutes instead of 60 seconds.
+export const maxDuration = 300;
 
 import { MAX_TRIP_DAYS, MAX_TRIP_OUTFITS, MAX_MUST_PACK } from "@/lib/wardrobe";
 

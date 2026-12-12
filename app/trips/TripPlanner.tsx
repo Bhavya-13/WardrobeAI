@@ -133,6 +133,13 @@ export default function TripPlanner({
           mustIds,
         }),
       });
+      if (res.status === 504) {
+        setError(
+          "Planning took too long. Try fewer outfits or days, or try again in a minute."
+        );
+        setLoading(false);
+        return;
+      }
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.id) {
         setError(body.error ?? "Something went wrong. Please try again.");

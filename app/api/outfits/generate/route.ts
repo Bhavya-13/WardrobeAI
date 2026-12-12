@@ -4,7 +4,8 @@ import { GeminiError } from "@/lib/gemini";
 import { generateOutfits } from "@/lib/outfits";
 import { loadStylistContext } from "@/lib/stylist";
 
-export const maxDuration = 60;
+// Room for the better model plus the fallback model if the first is busy.
+export const maxDuration = 120;
 
 export async function POST(request: Request) {
   const supabase = await createClient();
