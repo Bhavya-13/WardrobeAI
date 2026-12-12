@@ -191,27 +191,43 @@ export default async function OutfitsPage({
         </div>
 
         <OutfitGenerator initialGlasses={glassesMode} />
-        <CreateOutfitButton items={pickItems} />
 
-        <Link
-          href="/trips"
-          className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-sage-soft/60 px-4 py-3 text-sm transition hover:bg-sage-soft"
-        >
-          <span>
-            <span className="font-medium">Going on a trip?</span>{" "}
-            <span className="text-ink/70">
-              Plan outfits for every day and get a packing list.
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <CreateOutfitButton items={pickItems} />
+          <Link
+            href="/trips"
+            className="card group flex items-center gap-3 p-4 transition hover:-translate-y-0.5"
+          >
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sage-soft/80">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="4" y="7" width="16" height="13" rx="2.5" />
+                <path d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M9 11v5M15 11v5" />
+              </svg>
             </span>
-          </span>
-          <span aria-hidden="true">&rarr;</span>
-        </Link>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">Plan a trip</span>
+              <span className="block text-xs text-ink/60">Outfits for every day + packing list</span>
+            </span>
+            <span aria-hidden="true" className="text-ink/30 transition group-hover:text-ink/60">
+              &rarr;
+            </span>
+          </Link>
+        </div>
 
         {hints.length > 0 && (
-          <ul className="mt-4 space-y-1.5 rounded-2xl bg-blush/50 p-4 text-sm text-ink/75">
-            {hints.map((h, i) => (
-              <li key={i}>{h}</li>
-            ))}
-          </ul>
+          <div className="mt-3 flex gap-2.5 rounded-2xl bg-blush/40 px-4 py-3 text-xs leading-relaxed text-ink/70">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.8" strokeLinecap="round" className="mt-0.5 shrink-0" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v5M12 8h.01" />
+            </svg>
+            <ul className="space-y-1">
+              {hints.map((h, i) => (
+                <li key={i}>{h}</li>
+              ))}
+            </ul>
+          </div>
         )}
 
         <h2 id="your-outfits" className="mb-3 mt-10 scroll-mt-24 font-display text-2xl">

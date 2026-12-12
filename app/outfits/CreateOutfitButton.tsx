@@ -9,13 +9,18 @@ export default function CreateOutfitButton({ items }: { items: ClosetPick[] }) {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-paper px-4 py-3 text-left text-sm transition hover:bg-sand/40"
+        className="card group flex h-full w-full items-center gap-3 p-4 text-left transition hover:-translate-y-0.5"
       >
-        <span>
-          <span className="font-medium">Made your own combo?</span>{" "}
-          <span className="text-ink/70">Create and save an outfit yourself.</span>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-blush/70 text-xl text-ink/80">
+          +
         </span>
-        <span aria-hidden="true" className="text-lg">+</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">Create your own</span>
+          <span className="block text-xs text-ink/60">Save a combo you put together</span>
+        </span>
+        <span aria-hidden="true" className="text-ink/30 transition group-hover:text-ink/60">
+          &rarr;
+        </span>
       </button>
       {open && <OutfitBuilder items={items} onClose={() => setOpen(false)} />}
     </>

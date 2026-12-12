@@ -136,10 +136,10 @@ export default async function WornPage() {
         ) : (
           groups.map((g) => (
             <section key={g.key} className="mb-8">
-              <h2 className="mb-3 font-display text-xl text-ink/70">
+              <h2 className="mb-3 text-xs font-medium uppercase tracking-wider text-ink/50">
                 {g.label}
               </h2>
-              <div className="space-y-4">
+              <div className="grid items-start gap-4 sm:grid-cols-2">
                 {g.entries.map((v) => (
                   <WornCard key={v.id} entry={v} />
                 ))}

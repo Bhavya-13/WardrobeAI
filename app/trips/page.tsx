@@ -105,20 +105,38 @@ export default async function TripsPage() {
                 <Link
                   key={t.id as string}
                   href={`/trips/${t.id}`}
-                  className="card block p-5 transition hover:-translate-y-0.5"
+                  className="card group flex items-center gap-4 p-4 transition hover:-translate-y-0.5"
                 >
-                  <p className="font-display text-xl leading-tight">{t.city as string}</p>
-                  <p className="mt-1 text-sm text-ink/60">
-                    {days} {days === 1 ? "day" : "days"}
-                    {t.start_date ? ` from ${formatWornDate(t.start_date as string)}` : ""}
-                    {" - "}
-                    {n} {n === 1 ? "outfit" : "outfits"}
-                  </p>
-                  {(t.weather || temps) && (
-                    <p className="mt-2 text-xs text-ink/50">
-                      {[temps, t.weather as string | null].filter(Boolean).join(", ")}
+                  <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-sage-soft/70 text-center leading-none">
+                    <span>
+                      <span className="block font-display text-xl">{days}</span>
+                      <span className="block text-[10px] uppercase tracking-wide text-ink/55">
+                        {days === 1 ? "day" : "days"}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-1 font-display text-xl capitalize leading-tight">
+                      {t.city as string}
                     </p>
-                  )}
+                    <p className="mt-1 text-xs text-ink/60">
+                      {t.start_date ? `From ${formatWornDate(t.start_date as string)} · ` : ""}
+                      {n} {n === 1 ? "outfit" : "outfits"}
+                    </p>
+                    {(t.weather || temps) && (
+                      <p className="mt-1.5 line-clamp-1 text-xs text-ink/50" title={(t.weather as string | null) ?? ""}>
+                        {temps && (
+                          <span className="mr-1.5 rounded-full bg-sand/70 px-2 py-0.5 text-[11px] text-ink/70">
+                            {temps}
+                          </span>
+                        )}
+                        {t.weather as string | null}
+                      </p>
+                    )}
+                  </div>
+                  <span aria-hidden="true" className="text-ink/30 transition group-hover:translate-x-0.5 group-hover:text-ink/60">
+                    &rarr;
+                  </span>
                 </Link>
               );
             })}

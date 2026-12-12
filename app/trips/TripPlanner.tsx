@@ -20,43 +20,47 @@ const HINTS = [
   "Matching outfits to each day...",
 ];
 
+const label = "mb-1.5 block text-xs font-medium text-ink/60";
+
 function Stepper({
-  label,
+  title,
   value,
   min,
   max,
   onChange,
   disabled,
 }: {
-  label: string;
+  title: string;
   value: number;
   min: number;
   max: number;
   onChange: (n: number) => void;
   disabled?: boolean;
 }) {
+  const btn =
+    "grid h-9 w-9 place-items-center rounded-full text-lg text-ink/70 transition hover:bg-sand/60 active:scale-95 disabled:opacity-30";
   return (
-    <div className="text-xs text-ink/70">
-      {label}
-      <div className="mt-1 flex items-center gap-2">
+    <div>
+      <span className={label}>{title}</span>
+      <div className="flex h-12 items-center justify-between rounded-full border border-line bg-paper px-1.5">
         <button
           type="button"
           onClick={() => onChange(value - 1)}
           disabled={disabled || value <= min}
-          aria-label={`Fewer ${label.toLowerCase()}`}
-          className="btn btn-ghost btn-sm !h-10 !w-10 !p-0 text-lg"
+          aria-label={`Fewer ${title.toLowerCase()}`}
+          className={btn}
         >
-          -
+          &minus;
         </button>
-        <span className="min-w-8 text-center text-base font-medium text-ink" aria-live="polite">
+        <span className="text-base font-medium" aria-live="polite">
           {value}
         </span>
         <button
           type="button"
           onClick={() => onChange(value + 1)}
           disabled={disabled || value >= max}
-          aria-label={`More ${label.toLowerCase()}`}
-          className="btn btn-ghost btn-sm !h-10 !w-10 !p-0 text-lg"
+          aria-label={`More ${title.toLowerCase()}`}
+          className={btn}
         >
           +
         </button>
@@ -86,7 +90,6 @@ export default function TripPlanner({
   const [error, setError] = useState<string | null>(null);
   const [hint, setHint] = useState(0);
 
-  // today's date on this phone (set after load, so server and phone agree)
   useEffect(() => {
     const t = todayIso();
     setMinDate(t);
@@ -103,7 +106,6 @@ export default function TripPlanner({
   function changeDays(n: number) {
     const d = Math.min(MAX_TRIP_DAYS, Math.max(1, n));
     setDays(d);
-    // one outfit per day, until you pick a number yourself
     if (!outfitsTouched) setOutfits(Math.min(d, MAX_TRIP_OUTFITS));
   }
 
@@ -134,9 +136,7 @@ export default function TripPlanner({
         }),
       });
       if (res.status === 504) {
-        setError(
-          "Planning took too long. Try fewer outfits or days, or try again in a minute."
-        );
+        setError("Planning took too long. Try fewer outfits or days, or try again in a minute.");
         setLoading(false);
         return;
       }
@@ -155,92 +155,59 @@ export default function TripPlanner({
 
   return (
     <div className="card relative p-5 sm:p-6">
-      <h2 className="font-display text-xl">Plan a trip</h2>
-      <p className="mt-1 text-sm text-ink/60">
-        Outfits for every day, built from your closet, with a packing list.
-      </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl">Plan a trip</h2>
+          <p className="mt-0.5 text-sm text-ink/60">
+            Outfits for every day, from your closet, with a packing list.
+          </p>
+        </div>
+      </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <label className="block text-xs text-ink/70">
-          City
+      {/* where and when */}
+      <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_12rem]">
+        <label className="block">
+          <span className={label}>City</span>
           <input
             value={city}
             onChange={(e) => setCity(e.target.value)}
             disabled={loading}
             maxLength={60}
             placeholder="e.g. Manali, Goa, Dubai"
-            className="input mt-1"
+            className="input"
           />
         </label>
-        <label className="block text-xs text-ink/70">
-          Leaving on
+        <label className="block">
+          <span className={label}>Leaving on</span>
           <input
             type="date"
             value={start}
             min={minDate || undefined}
             onChange={(e) => setStart(e.target.value)}
             disabled={loading}
-            className="input mt-1"
+            className="input"
           />
         </label>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-8">
+      {/* how long, how many, glasses */}
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-[9rem_9rem_1fr]">
+        <Stepper title="Days" value={days} min={1} max={MAX_TRIP_DAYS} onChange={changeDays} disabled={loading} />
         <Stepper
-          label="Days"
-          value={days}
-          min={1}
-          max={MAX_TRIP_DAYS}
-          onChange={changeDays}
-          disabled={loading}
-        />
-        <Stepper
-          label="Outfits"
+          title="Outfits"
           value={outfits}
           min={1}
           max={MAX_TRIP_OUTFITS}
           onChange={changeOutfits}
           disabled={loading}
         />
-      </div>
-      {outfits < days && (
-        <p className="mt-2 text-xs text-ink/55">
-          Fewer outfits than days, so some outfits will be worn twice.
-        </p>
-      )}
-      {outfits > days && (
-        <p className="mt-2 text-xs text-ink/55">
-          Extra outfits go to evenings and special plans.
-        </p>
-      )}
-
-      <label className="mt-4 block text-xs text-ink/70">
-        What will you do there? (optional)
-        <input
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          disabled={loading}
-          maxLength={200}
-          placeholder="e.g. sightseeing, a trek, one wedding, dinner out"
-          className="input mt-1"
-        />
-      </label>
-
-      <MustPackPicker
-        items={items}
-        value={mustIds}
-        onChange={setMustIds}
-        disabled={loading}
-      />
-
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <label className="flex flex-wrap items-center gap-2 text-sm text-ink/70">
-          Glasses
+        <label className="col-span-2 block sm:col-span-1">
+          <span className={label}>Glasses</span>
           <select
             value={glasses}
             onChange={(e) => setGlasses(e.target.value as GlassesMode)}
             disabled={loading}
-            className="input !min-h-9 !w-auto !py-1 !text-sm"
+            className="input"
           >
             {GLASSES_MODES.map((m) => (
               <option key={m.value} value={m.value}>
@@ -249,7 +216,33 @@ export default function TripPlanner({
             ))}
           </select>
         </label>
-        <button onClick={plan} disabled={loading} className="btn btn-primary sm:min-w-44">
+      </div>
+      {outfits !== days && (
+        <p className="mt-2 text-xs text-ink/50">
+          {outfits < days
+            ? "Fewer outfits than days, so some outfits will be worn twice."
+            : "Extra outfits go to evenings and special plans."}
+        </p>
+      )}
+
+      <label className="mt-3 block">
+        <span className={label}>What will you do there? (optional)</span>
+        <input
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          disabled={loading}
+          maxLength={200}
+          placeholder="e.g. sightseeing, a trek, one wedding, dinner out"
+          className="input"
+        />
+      </label>
+
+      <div className="mt-4 rounded-2xl border border-dashed border-line px-4 pb-3 pt-1">
+        <MustPackPicker items={items} value={mustIds} onChange={setMustIds} disabled={loading} />
+      </div>
+
+      <div className="mt-5 flex justify-end">
+        <button onClick={plan} disabled={loading} className="btn btn-primary w-full sm:w-auto sm:min-w-48">
           {loading ? "Planning..." : `Plan ${outfits} ${outfits === 1 ? "outfit" : "outfits"}`}
         </button>
       </div>
