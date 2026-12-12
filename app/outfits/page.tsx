@@ -7,6 +7,8 @@ import AppHeader from "../components/AppHeader";
 import OutfitGenerator from "./OutfitGenerator";
 import OutfitToolbar from "./OutfitToolbar";
 import OutfitCard, { type OutfitView } from "./OutfitCard";
+import CreateOutfitButton from "./CreateOutfitButton";
+import type { ClosetPick } from "./OutfitBuilder";
 import { CATEGORY_ORDER, pretty, type GlassesMode } from "@/lib/wardrobe";
 
 // Per-user page (reads the login cookie), so it renders on every request.
@@ -18,7 +20,7 @@ export default async function OutfitsPage() {
   if (!user) redirect("/login");
 
   // Three independent questions, asked at the same time (faster than one by one)
-  const [profileRes, statsRes, outfitsRes] = await Promise.all([
+  const [profileRes, statsRes, outfitsRes, closetRes] = await Promise.all([
     supabase.from("profiles").select("glasses_mode").maybeSingle(),
     supabase
       .from("items")
@@ -26,13 +28,40 @@ export default async function OutfitsPage() {
       .is("deleted_at", null),
     supabase
       .from("outfits")
-      .select("id, occasion, name, reason, item_ids, liked, worn_count")
+      .select("id, occasion, name, reason, item_ids, liked, worn_count, source")
       .eq("hidden", false)
       .is("deleted_at", null)
       .is("trip_id", null) // trip outfits live on their trip's page
       .order("created_at", { ascending: false })
       .limit(24),
+    // your clothes, for building outfits yourself
+    supabase
+      .from("items")
+      .select("id, image_path, thumb_path, category, subtype, color")
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(300),
   ]);
+
+  const pickItems: ClosetPick[] = (closetRes.data ?? [])
+    .map((i) => {
+      const path = ((i.thumb_path as string | null) ?? (i.image_path as string)) as string;
+      const category = (i.category as string | null) ?? "other";
+      return {
+        id: i.id as string,
+        url: imageUrl(path),
+        category,
+        label: pretty(
+          [
+            i.color && i.color !== "unknown" ? (i.color as string) : null,
+            (i.subtype as string | null) ?? category,
+          ]
+            .filter(Boolean)
+            .join(" ")
+        ),
+      };
+    })
+    .sort((a, b) => (CATEGORY_ORDER[a.category] ?? 9) - (CATEGORY_ORDER[b.category] ?? 9));
 
   const savedMode = profileRes.data?.glasses_mode as string | undefined;
   const glassesMode: GlassesMode =
@@ -118,6 +147,7 @@ export default async function OutfitsPage() {
       worn_count: (o.worn_count as number | null) ?? 0,
       itemIds: ids,
       items,
+      mine: o.source === "user",
     };
   });
 
@@ -137,6 +167,7 @@ export default async function OutfitsPage() {
         </div>
 
         <OutfitGenerator initialGlasses={glassesMode} />
+        <CreateOutfitButton items={pickItems} />
 
         <Link
           href="/trips"
@@ -165,13 +196,14 @@ export default async function OutfitsPage() {
           <div className="card px-6 py-14 text-center">
             <p className="font-display text-xl">No outfits yet</p>
             <p className="mx-auto mt-2 max-w-sm text-sm text-ink/60">
-              Pick an occasion above and tap &quot;Make 3 outfits&quot;.
+              Pick an occasion above and tap &quot;Make 3 outfits&quot;, or create one
+              yourself.
             </p>
           </div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {views.map((v) => (
-              <OutfitCard key={v.id} outfit={v} />
+              <OutfitCard key={v.id} outfit={v} pickItems={pickItems} />
             ))}
           </div>
         )}

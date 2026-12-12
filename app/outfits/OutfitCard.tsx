@@ -8,6 +8,7 @@ import { stableUrl } from "@/lib/urlCache";
 import { todayIso } from "@/lib/dates";
 import { UNDO_MS } from "@/lib/wardrobe";
 import WearModal from "../components/WearModal";
+import OutfitBuilder, { type ClosetPick } from "./OutfitBuilder";
 
 export type OutfitView = {
   id: string;
@@ -18,6 +19,7 @@ export type OutfitView = {
   worn_count: number;
   itemIds: string[]; // every item in the outfit (kept for the Worn diary)
   items: { id: string; key: string; url: string; label: string }[];
+  mine?: boolean; // you made this one yourself
 };
 
 function HeartIcon({ filled }: { filled: boolean }) {
@@ -56,7 +58,14 @@ function TrashIcon() {
   );
 }
 
-export default function OutfitCard({ outfit }: { outfit: OutfitView }) {
+export default function OutfitCard({
+  outfit,
+  pickItems,
+}: {
+  outfit: OutfitView;
+  // your closet, for "Tweak" (start a new outfit from this one); hidden when absent
+  pickItems?: ClosetPick[];
+}) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [busy, setBusy] = useState(false);
@@ -67,6 +76,7 @@ export default function OutfitCard({ outfit }: { outfit: OutfitView }) {
   // the "where did you wear it?" pop-up (holds today's date from the moment you tapped)
   const [wearing, setWearing] = useState<{ today: string } | null>(null);
   const [saved, setSaved] = useState(false);
+  const [tweaking, setTweaking] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -224,7 +234,14 @@ export default function OutfitCard({ outfit }: { outfit: OutfitView }) {
         <div className="p-4 pt-3">
           <div className="mb-1 flex items-start justify-between gap-2">
             <h3 className="font-display text-xl leading-tight">{outfit.name}</h3>
-            <span className="chip shrink-0">{outfit.occasion}</span>
+            <span className="flex shrink-0 flex-col items-end gap-1">
+              <span className="chip">{outfit.occasion}</span>
+              {outfit.mine && (
+                <span className="rounded-full bg-sage-soft px-2 py-0.5 text-[11px] text-ink/70">
+                  Made by you
+                </span>
+              )}
+            </span>
           </div>
           <p className="mb-2 text-sm leading-relaxed text-ink/70">
             {outfit.reason}
@@ -252,6 +269,11 @@ export default function OutfitCard({ outfit }: { outfit: OutfitView }) {
             <button onClick={openWear} className="btn btn-ghost btn-sm">
               Wore it{worn > 0 ? ` (${worn})` : ""}
             </button>
+            {pickItems && pickItems.length > 0 && (
+              <button onClick={() => setTweaking(true)} className="btn btn-ghost btn-sm">
+                Tweak
+              </button>
+            )}
             <button
               disabled={busy}
               onClick={() => removeWith("deleted")}
@@ -274,6 +296,16 @@ export default function OutfitCard({ outfit }: { outfit: OutfitView }) {
           )}
         </div>
       </article>
+
+      {tweaking && pickItems && (
+        <OutfitBuilder
+          items={pickItems}
+          title="Tweak this outfit"
+          initialIds={outfit.itemIds}
+          initialOccasion={outfit.occasion}
+          onClose={() => setTweaking(false)}
+        />
+      )}
 
       {wearing && (
         <WearModal
