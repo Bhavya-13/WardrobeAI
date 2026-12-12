@@ -14,7 +14,22 @@ import { CATEGORY_ORDER, pretty, type GlassesMode } from "@/lib/wardrobe";
 // Per-user page (reads the login cookie), so it renders on every request.
 export const instant = false;
 
-export default async function OutfitsPage() {
+type View = "all" | "liked" | "mine";
+
+const VIEWS: { key: View; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "liked", label: "Liked" },
+  { key: "mine", label: "Made by you" },
+];
+
+export default async function OutfitsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const sp = await searchParams;
+  const view: View = sp.view === "liked" || sp.view === "mine" ? sp.view : "all";
+
   const supabase = await createClient();
   const user = await getSessionUser(supabase);
   if (!user) redirect("/login");
@@ -26,14 +41,22 @@ export default async function OutfitsPage() {
       .from("items")
       .select("category, tag_status, is_prescription")
       .is("deleted_at", null),
-    supabase
-      .from("outfits")
-      .select("id, occasion, name, reason, item_ids, liked, worn_count, source")
-      .eq("hidden", false)
-      .is("deleted_at", null)
-      .is("trip_id", null) // trip outfits live on their trip's page
-      .order("created_at", { ascending: false })
-      .limit(24),
+    (() => {
+      let q = supabase
+        .from("outfits")
+        .select("id, occasion, name, reason, item_ids, liked, worn_count, source, trip_id")
+        .eq("hidden", false)
+        .is("deleted_at", null);
+      if (view === "liked") {
+        // every outfit you liked, trip outfits included
+        q = q.eq("liked", true);
+      } else if (view === "mine") {
+        q = q.eq("source", "user");
+      } else {
+        q = q.is("trip_id", null); // trip outfits live on their trip's page
+      }
+      return q.order("created_at", { ascending: false }).limit(view === "all" ? 24 : 100);
+    })(),
     // your clothes, for building outfits yourself
     supabase
       .from("items")
@@ -148,6 +171,7 @@ export default async function OutfitsPage() {
       itemIds: ids,
       items,
       mine: o.source === "user",
+      tripId: (o.trip_id as string | null) ?? null,
     };
   });
 
@@ -190,14 +214,53 @@ export default async function OutfitsPage() {
           </ul>
         )}
 
-        <h2 className="mb-3 mt-10 font-display text-2xl">Your outfits</h2>
-        <OutfitToolbar ids={notLikedIds} />
+        <h2 id="your-outfits" className="mb-3 mt-10 scroll-mt-24 font-display text-2xl">
+          Your outfits
+        </h2>
+
+        <nav
+          aria-label="Show outfits"
+          className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+        >
+          {VIEWS.map((v) => (
+            <Link
+              key={v.key}
+              href={v.key === "all" ? "/outfits#your-outfits" : `/outfits?view=${v.key}#your-outfits`}
+              scroll={false}
+              aria-current={view === v.key ? "page" : undefined}
+              className={`shrink-0 rounded-full px-4 py-2 text-sm transition ${
+                view === v.key
+                  ? "bg-ink text-cream"
+                  : "border border-line bg-paper text-ink/70 hover:bg-sand/40"
+              }`}
+            >
+              {v.label}
+            </Link>
+          ))}
+        </nav>
+
+        {view === "all" && <OutfitToolbar ids={notLikedIds} />}
+        {view !== "all" && views.length > 0 && (
+          <p className="mb-3 text-sm text-ink/60">
+            {views.length} {views.length === 1 ? "outfit" : "outfits"}
+            {view === "liked" ? " you liked, newest first." : " you put together."}
+          </p>
+        )}
         {views.length === 0 ? (
           <div className="card px-6 py-14 text-center">
-            <p className="font-display text-xl">No outfits yet</p>
+            <p className="font-display text-xl">
+              {view === "liked"
+                ? "No liked outfits yet"
+                : view === "mine"
+                  ? "You have not made an outfit yet"
+                  : "No outfits yet"}
+            </p>
             <p className="mx-auto mt-2 max-w-sm text-sm text-ink/60">
-              Pick an occasion above and tap &quot;Make 3 outfits&quot;, or create one
-              yourself.
+              {view === "liked"
+                ? "Tap the heart on any outfit and it will be saved here."
+                : view === "mine"
+                  ? "Tap \u201cMade your own combo?\u201d above to create one."
+                  : "Pick an occasion above and tap \u201cMake 3 outfits\u201d, or create one yourself."}
             </p>
           </div>
         ) : (

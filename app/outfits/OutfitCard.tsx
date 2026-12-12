@@ -20,6 +20,7 @@ export type OutfitView = {
   itemIds: string[]; // every item in the outfit (kept for the Worn diary)
   items: { id: string; key: string; url: string; label: string }[];
   mine?: boolean; // you made this one yourself
+  tripId?: string | null; // set when the outfit belongs to a trip
 };
 
 function HeartIcon({ filled }: { filled: boolean }) {
@@ -236,6 +237,14 @@ export default function OutfitCard({
             <h3 className="font-display text-xl leading-tight">{outfit.name}</h3>
             <span className="flex shrink-0 flex-col items-end gap-1">
               <span className="chip">{outfit.occasion}</span>
+              {outfit.tripId && (
+                <Link
+                  href={`/trips/${outfit.tripId}`}
+                  className="rounded-full bg-blush/70 px-2 py-0.5 text-[11px] text-ink/70 underline-offset-2 hover:underline"
+                >
+                  From a trip
+                </Link>
+              )}
               {outfit.mine && (
                 <span className="rounded-full bg-sage-soft px-2 py-0.5 text-[11px] text-ink/70">
                   Made by you
