@@ -185,7 +185,7 @@ export default function OutfitCard({
 
   if (removed) {
     return (
-      <article className="flex items-center justify-between gap-3 rounded-3xl bg-sand/50 px-5 py-10 text-sm">
+      <article className="flex items-center justify-between gap-3 self-start rounded-3xl bg-sand/50 px-5 py-6 text-sm">
         <span className="text-ink/70">
           {removed === "deleted"
             ? "Outfit deleted."
@@ -198,104 +198,92 @@ export default function OutfitCard({
     );
   }
 
-  const cols = Math.min(Math.max(outfit.items.length, 1), 3);
+  const shown = outfit.items.slice(0, 4);
+  const extra = outfit.items.length - shown.length;
+  const cols = Math.max(shown.length, 1);
+
+  const action =
+    "flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-medium transition active:scale-95 disabled:opacity-50";
 
   return (
     <>
-      <article className="card overflow-hidden">
+      {/* self-start: the card is only as tall as its content (no empty space) */}
+      <article className="card flex flex-col self-start overflow-hidden">
         {outfit.items.length === 0 ? (
-          <div className="flex aspect-[3/2] items-center justify-center bg-sand/40 text-xs text-ink/50">
+          <div className="flex h-28 items-center justify-center bg-sand/40 text-xs text-ink/50">
             These items were removed
           </div>
         ) : (
           <div
-            className="grid gap-1 bg-paper p-1.5"
+            className="grid h-28 gap-1 bg-paper p-1.5 sm:h-32"
             style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
           >
-            {outfit.items.map((it) =>
-              it.url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={it.id}
-                  src={stableUrl(it.key, it.url)}
-                  suppressHydrationWarning
-                  alt={it.label}
-                  title={it.label}
-                  className="aspect-square w-full rounded-2xl bg-sand/40 object-cover"
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : (
-                <div key={it.id} className="skeleton aspect-square rounded-2xl" />
-              )
-            )}
+            {shown.map((it, idx) => (
+              <div key={it.id} className="relative h-full min-w-0 overflow-hidden rounded-2xl bg-sand/40">
+                {it.url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={stableUrl(it.key, it.url)}
+                    suppressHydrationWarning
+                    alt={it.label}
+                    title={it.label}
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <div className="skeleton h-full w-full" />
+                )}
+                {idx === shown.length - 1 && extra > 0 && (
+                  <span className="absolute inset-0 grid place-items-center bg-ink/55 text-sm font-medium text-cream">
+                    +{extra}
+                  </span>
+                )}
+              </div>
+            ))}
           </div>
         )}
 
-        <div className="p-4 pt-3">
-          <div className="mb-1 flex items-start justify-between gap-2">
-            <h3 className="font-display text-xl leading-tight">{outfit.name}</h3>
-            <span className="flex shrink-0 flex-col items-end gap-1">
-              <span className="chip">{outfit.occasion}</span>
-              {outfit.tripId && (
-                <Link
-                  href={`/trips/${outfit.tripId}`}
-                  className="rounded-full bg-blush/70 px-2 py-0.5 text-[11px] text-ink/70 underline-offset-2 hover:underline"
-                >
-                  From a trip
-                </Link>
-              )}
-              {outfit.mine && (
-                <span className="rounded-full bg-sage-soft px-2 py-0.5 text-[11px] text-ink/70">
-                  Made by you
-                </span>
-              )}
-            </span>
+        <div className="px-4 pb-2 pt-3">
+          <h3 className="line-clamp-1 font-display text-lg leading-tight" title={outfit.name}>
+            {outfit.name}
+          </h3>
+
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {outfit.occasion && (
+              <span className="rounded-full bg-sand/70 px-2 py-0.5 text-[11px] text-ink/70">
+                {outfit.occasion}
+              </span>
+            )}
+            {outfit.mine && (
+              <span className="rounded-full bg-sage-soft px-2 py-0.5 text-[11px] text-ink/70">
+                Made by you
+              </span>
+            )}
+            {outfit.tripId && (
+              <Link
+                href={`/trips/${outfit.tripId}`}
+                className="rounded-full bg-blush/70 px-2 py-0.5 text-[11px] text-ink/70 hover:underline"
+              >
+                From a trip
+              </Link>
+            )}
           </div>
-          <p className="mb-2 text-sm leading-relaxed text-ink/70">
-            {outfit.reason}
-          </p>
-          <p className="mb-4 text-xs capitalize text-ink/45">
+
+          {outfit.reason && (
+            <p className="mt-2 line-clamp-2 text-sm leading-snug text-ink/70" title={outfit.reason}>
+              {outfit.reason}
+            </p>
+          )}
+          <p
+            className="mt-1 line-clamp-1 text-xs capitalize text-ink/45"
+            title={outfit.items.map((i) => i.label).join(" + ")}
+          >
             {outfit.items.map((i) => i.label).join(" + ")}
           </p>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={toggleLike}
-              aria-pressed={liked === true}
-              className={`btn btn-sm ${liked === true ? "btn-primary" : "btn-ghost"}`}
-            >
-              <HeartIcon filled={liked === true} />
-              Like
-            </button>
-            <button
-              disabled={busy}
-              onClick={() => removeWith("hidden")}
-              className="btn btn-ghost btn-sm"
-            >
-              Not for me
-            </button>
-            <button onClick={openWear} className="btn btn-ghost btn-sm">
-              Wore it{worn > 0 ? ` (${worn})` : ""}
-            </button>
-            {pickItems && pickItems.length > 0 && (
-              <button onClick={() => setTweaking(true)} className="btn btn-ghost btn-sm">
-                Tweak
-              </button>
-            )}
-            <button
-              disabled={busy}
-              onClick={() => removeWith("deleted")}
-              aria-label="Delete outfit"
-              title="Delete"
-              className="ml-auto grid h-10 w-10 place-items-center rounded-full text-ink/45 transition hover:bg-sand/60 hover:text-red-700 disabled:opacity-50"
-            >
-              <TrashIcon />
-            </button>
-          </div>
-
           {saved && (
-            <p className="mt-3 text-xs text-sage">
+            <p className="mt-2 text-xs text-sage">
               Saved to your{" "}
               <Link href="/worn" className="underline">
                 Worn diary
@@ -303,6 +291,52 @@ export default function OutfitCard({
               .
             </p>
           )}
+        </div>
+
+        {/* all actions on one line */}
+        <div
+          className={`mt-auto grid gap-0.5 border-t border-line px-1.5 py-1 ${
+            pickItems && pickItems.length > 0 ? "grid-cols-5" : "grid-cols-4"
+          }`}
+        >
+          <button
+            onClick={toggleLike}
+            aria-pressed={liked === true}
+            className={`${action} ${liked === true ? "text-clay" : "text-ink/60 hover:bg-sand/50"}`}
+          >
+            <HeartIcon filled={liked === true} />
+            {liked === true ? "Liked" : "Like"}
+          </button>
+          <button
+            disabled={busy}
+            onClick={() => removeWith("hidden")}
+            className={`${action} text-ink/60 hover:bg-sand/50`}
+          >
+            <NopeIcon />
+            Not for me
+          </button>
+          <button onClick={openWear} className={`${action} text-ink/60 hover:bg-sand/50`}>
+            <WoreIcon />
+            {worn > 0 ? `Wore it (${worn})` : "Wore it"}
+          </button>
+          {pickItems && pickItems.length > 0 && (
+            <button
+              onClick={() => setTweaking(true)}
+              className={`${action} text-ink/60 hover:bg-sand/50`}
+            >
+              <TweakIcon />
+              Tweak
+            </button>
+          )}
+          <button
+            disabled={busy}
+            onClick={() => removeWith("deleted")}
+            aria-label="Delete outfit"
+            className={`${action} text-ink/45 hover:bg-red-50 hover:text-red-700`}
+          >
+            <TrashIcon />
+            Delete
+          </button>
         </div>
       </article>
 
@@ -328,5 +362,44 @@ export default function OutfitCard({
         />
       )}
     </>
+  );
+}
+
+const ico = {
+  width: 18,
+  height: 18,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.8,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+};
+
+function NopeIcon() {
+  return (
+    <svg {...ico}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M6 6l12 12" />
+    </svg>
+  );
+}
+
+function WoreIcon() {
+  return (
+    <svg {...ico}>
+      <rect x="4" y="5" width="16" height="15" rx="3" />
+      <path d="M4 10h16M8 3v4M16 3v4M9.5 15l2 2 3.5-3.5" />
+    </svg>
+  );
+}
+
+function TweakIcon() {
+  return (
+    <svg {...ico}>
+      <path d="M4 20h4L19 9l-4-4L4 16v4z" />
+      <path d="M13.5 6.5l4 4" />
+    </svg>
   );
 }
