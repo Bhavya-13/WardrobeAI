@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/user";
 import AppHeader from "../components/AppHeader";
 import TripPlanner from "./TripPlanner";
+import NewPackingList from "./NewPackingList";
 import { formatWornDate } from "@/lib/dates";
 import { imageUrl } from "@/lib/imgUrl";
 import { CATEGORY_ORDER, pretty, type GlassesMode } from "@/lib/wardrobe";
@@ -17,11 +18,11 @@ export default async function TripsPage() {
   const user = await getSessionUser(supabase);
   if (!user) redirect("/login");
 
-  const [profileRes, tripsRes, countRes, itemsRes] = await Promise.all([
+  const [profileRes, tripsRes, countRes, itemsRes, linksRes] = await Promise.all([
     supabase.from("profiles").select("glasses_mode").maybeSingle(),
     supabase
       .from("trips")
-      .select("id, city, days, start_date, weather, temp_low, temp_high")
+      .select("id, city, days, start_date, weather, temp_low, temp_high, kind")
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(30),
@@ -39,6 +40,8 @@ export default async function TripsPage() {
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(150),
+    // outfits you added to trips yourself
+    supabase.from("trip_outfits").select("trip_id"),
   ]);
 
   const pickItems: PickItem[] = (itemsRes.data ?? [])
@@ -63,7 +66,7 @@ export default async function TripsPage() {
     savedMode === "always" || savedMode === "never" ? savedMode : "sometimes";
 
   const counts = new Map<string, number>();
-  for (const r of countRes.data ?? []) {
+  for (const r of [...(countRes.data ?? []), ...(linksRes.data ?? [])]) {
     const id = r.trip_id as string;
     counts.set(id, (counts.get(id) ?? 0) + 1);
   }
@@ -83,6 +86,7 @@ export default async function TripsPage() {
         </div>
 
         <TripPlanner initialGlasses={glassesMode} items={pickItems} />
+        <NewPackingList />
 
         <h2 className="mb-3 mt-10 font-display text-2xl">Your trips</h2>
         {trips.length === 0 ? (
@@ -96,7 +100,7 @@ export default async function TripsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             {trips.map((t) => {
               const n = counts.get(t.id as string) ?? 0;
-              const days = t.days as number;
+              const days = (t.days as number | null) ?? null;
               const temps =
                 t.temp_low != null && t.temp_high != null
                   ? `${t.temp_low}-${t.temp_high}°C`
@@ -109,10 +113,20 @@ export default async function TripsPage() {
                 >
                   <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-sage-soft/70 text-center leading-none">
                     <span>
-                      <span className="block font-display text-xl">{days}</span>
-                      <span className="block text-[10px] uppercase tracking-wide text-ink/55">
-                        {days === 1 ? "day" : "days"}
-                      </span>
+                      {days ? (
+                        <>
+                          <span className="block font-display text-xl">{days}</span>
+                          <span className="block text-[10px] uppercase tracking-wide text-ink/55">
+                            {days === 1 ? "day" : "days"}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="block text-[10px] font-medium uppercase tracking-wide text-ink/60">
+                          My
+                          <br />
+                          list
+                        </span>
+                      )}
                     </span>
                   </div>
                   <div className="min-w-0 flex-1">
